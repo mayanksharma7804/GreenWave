@@ -4,13 +4,13 @@
 
 **Secure, queue-aware green corridors for ambulances, simulated on a real Ghaziabad corridor.**
 
-[![CI](https://github.com/mayanksharma7804/Smart-Traffic/actions/workflows/ci.yml/badge.svg)](https://github.com/mayanksharma7804/Smart-Traffic/actions/workflows/ci.yml)
+[![CI](https://github.com/mayanksharma7804/GreenWave/actions/workflows/ci.yml/badge.svg)](https://github.com/mayanksharma7804/GreenWave/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
 ![Ed25519](https://img.shields.io/badge/auth-Ed25519-22c55e)
 ![Data](https://img.shields.io/badge/map%20data-OpenStreetMap-7EBC6F?logo=openstreetmap&logoColor=white)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
-[**Live dashboard ↗**](https://mayanksharma7804.github.io/Smart-Traffic/web/) · [Results](results/RESULTS.md) · [Design & threat model](docs/DESIGN.md)
+[**Live dashboard ↗**](https://mayanksharma7804.github.io/GreenWave/) · [Results](results/RESULTS.md) · [Design & threat model](docs/DESIGN.md)
 
 <img src="docs/img/demo.gif" alt="GreenWave dashboard replaying an ambulance trip on GT Road: junctions turn green ahead of the ambulance, held junctions are ringed in blue, and the event log shows each decision" width="100%">
 
@@ -97,7 +97,7 @@ Automating it raises two questions, and today's systems each answer only one of 
 ## Run it
 
 ```bash
-git clone https://github.com/mayanksharma7804/Smart-Traffic.git && cd Smart-Traffic
+git clone https://github.com/mayanksharma7804/GreenWave.git && cd GreenWave
 python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
 
@@ -149,7 +149,7 @@ This repo started as a 2-day hackathon prototype (v1, 2025): a static dashboard 
 
 </details>
 
-The v1 code is preserved on the branch [`v1-hackathon`](https://github.com/mayanksharma7804/Smart-Traffic/tree/v1-hackathon).
+The v1 code is preserved on the branch [`v1-hackathon`](https://github.com/mayanksharma7804/GreenWave/tree/v1-hackathon).
 
 ## License
 
