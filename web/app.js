@@ -14,7 +14,9 @@
   const SERIES = { none: "--series-none", geofence: "--series-geofence", greenwave: "--series-greenwave", manual: "--series-manual", attack: "--series-greenwave" };
   const DASH = { none: [], geofence: [6, 4], greenwave: [], manual: [2, 3] };
 
-  const state = { data: null, corridor: null, bench: null, attacks: null, key: "greenwave", t: -10, playing: false, demand: "heavy" };
+  // Opens paused mid-trip (the ambulance past J2, J3 held) so the replay shows its state before Play.
+  const OPEN_AT = 175;
+  const state = { data: null, corridor: null, bench: null, attacks: null, key: "greenwave", t: OPEN_AT, playing: false, started: false, demand: "heavy" };
   const $ = (id) => document.getElementById(id);
   const fmtTime = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
 
@@ -144,11 +146,14 @@
     btn.onclick = () => {
       const tr = state.data.scenarios[state.key].trace;
       setPlaying(!state.playing);
-      if (state.playing && state.t >= tr.t[tr.t.length - 1]) state.t = tr.t[0];
+      // The first Play runs the trip from dispatch; later ones resume where it paused.
+      if (state.playing && (!state.started || state.t >= tr.t[tr.t.length - 1])) state.t = tr.t[0];
+      state.started = true;
       lastFrame = performance.now();
       if (state.playing) requestAnimationFrame(tick);
     };
     $("scrub").oninput = (e) => {
+      state.started = true;
       state.t = +e.target.value;
       renderFrame(true);
     };
@@ -171,7 +176,7 @@
   // ---------- map ----------
   function buildMap() {
     const c = state.corridor;
-    map = L.map("map", { zoomControl: true, attributionControl: true, scrollWheelZoom: false });
+    map = L.map("map", { zoomControl: true, attributionControl: true, scrollWheelZoom: false, zoomSnap: 0.25 });
     // CARTO's raster basemaps need a key since September 2026 (web/config.js); without one, OpenStreetMap tiles stand in.
     const osm = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
     const cartoKey = String((window.GREENWAVE_CONFIG || {}).cartoKey || "").trim();
@@ -192,7 +197,9 @@
     trailLine = L.polyline([], { color: tok("--color-accent"), weight: 4, opacity: 1 }).addTo(map);
     map.fitBounds(routeLine.getBounds(), { padding: [40, 40] });
     setTimeout(() => { map.invalidateSize(); map.fitBounds(routeLine.getBounds(), { padding: [40, 40] }); }, 150);
-    window.addEventListener("resize", () => map.invalidateSize());
+    let fitTimer;
+    const refit = () => { map.invalidateSize(); map.fitBounds(routeLine.getBounds(), { padding: [28, 28] }); };
+    window.addEventListener("resize", () => { clearTimeout(fitTimer); fitTimer = setTimeout(refit, 120); });
     window.greenwave = { map, focusJunctions: () => map.fitBounds(L.latLngBounds(c.junctions.map((j) => [j.lat, j.lon])).pad(0.6)) };
 
     const icon = (cls, size) => L.divIcon({ className: "mk", html: `<span class="${cls}"></span>`, iconSize: [size, size], iconAnchor: [size / 2, size / 2] });
@@ -332,6 +339,13 @@
     lg.labels.color = tok("--color-ink-2");
     lg.labels.boxWidth = 18;
     lg.labels.padding = 16;
+    lg.display = false;
+  }
+
+  // Series keys are HTML, so dashed and dotted lines are keyed exactly as drawn (swatches in style.css).
+  function renderKey(id, keys) {
+    const el = $(id);
+    if (el) el.innerHTML = keys.map((k) => `<li><span class="sw sw--${k}" aria-hidden="true"></span>${k === "fixed" ? "Fixed-radius geofence" : TAB_LABEL[k]}</li>`).join("");
   }
 
   const axis = (text, extra = {}) => ({
@@ -396,15 +410,15 @@
         interaction: { mode: "nearest", intersect: false },
         scales: {
           x: axis("time since dispatch (s)", { min: 0 }),
-          y: axis("distance along route (km)", { min: 1.6, max: state.corridor.length_m / 1000 }),
+          y: axis("distance along route (km)", { min: 1.6, max: state.corridor.length_m / 1000, ticks: { color: tok("--color-muted"), font: { size: 11 }, stepSize: 0.5, includeBounds: false } }),
         },
         plugins: {
-          legend: { labels: { usePointStyle: true, pointStyle: "line" } },
           tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${c.parsed.y.toFixed(2)} km at ${c.parsed.x} s` } },
         },
       },
       plugins: [overlay],
     });
+    renderKey("tdKey", ["greenwave", "none", "geofence", "manual"]);
   }
 
   function highlightTd() {
@@ -442,10 +456,11 @@
     const rows = ["none", "geofence", "greenwave", "manual"].map((k) => {
       const m = S[k];
       const ex = k === "none" ? "baseline" : `${m.extra_delay_others_veh_h >= 0 ? "+" : ""}${m.extra_delay_others_veh_h.toFixed(2)} <small>[${m.extra_delay_others_ci95.map((x) => x.toFixed(2)).join(", ")}]</small>`;
-      return `<tr class="${k === "greenwave" ? "hl" : ""}"><td><span class="sw sw--${k}" aria-hidden="true"></span>${TAB_LABEL[k]}</td><td class="num">${m.amb_time_mean_s.toFixed(0)} s</td><td class="num">${m.amb_time_p90_s.toFixed(0)} s</td>
-        <td class="num">${m.signal_delay_mean_s.toFixed(1)} s <small>[${m.signal_delay_ci95.join(", ")}]</small></td><td class="num">${m.stops_mean.toFixed(2)}</td><td class="num">${ex}</td></tr>`;
+      return `<tr class="${k === "greenwave" ? "hl" : ""}"><td><span class="sw sw--${k}" aria-hidden="true"></span>${TAB_LABEL[k]}</td><td class="num" data-label="Delay at signals [95% CI]">${m.signal_delay_mean_s.toFixed(1)} s <small>[${m.signal_delay_ci95.join(", ")}]</small></td><td class="num" data-label="Delay added to others (veh·h)">${ex}</td>
+        <td class="num" data-label="Trip">${m.amb_time_mean_s.toFixed(0)} s</td><td class="num" data-label="Trip p90">${m.amb_time_p90_s.toFixed(0)} s</td><td class="num" data-label="Stops">${m.stops_mean.toFixed(2)}</td></tr>`;
     });
-    $("benchTable").innerHTML = `<thead><tr><th>Strategy</th><th class="num">Trip</th><th class="num">Trip p90</th><th class="num">Delay at signals [95% CI]</th><th class="num">Stops</th><th class="num">Delay added to others (veh·h) [95% CI]</th></tr></thead><tbody>${rows.join("")}</tbody>`;
+    $("benchTable").className = "stack";
+    $("benchTable").innerHTML = `<thead><tr><th>Strategy</th><th class="num">Delay at signals [95% CI]</th><th class="num">Delay added to others (veh·h) [95% CI]</th><th class="num">Trip</th><th class="num">Trip p90</th><th class="num">Stops</th></tr></thead><tbody>${rows.join("")}</tbody>`;
 
     // pareto
     const pts = (k) => [{ x: S[k].signal_delay_mean_s, y: k === "none" ? 0 : S[k].extra_delay_others_veh_h }];
@@ -459,7 +474,7 @@
       { label: "Fixed-radius geofence", data: geo, borderColor: tok(SERIES.geofence), backgroundColor: tok(SERIES.geofence), showLine: true, pointRadius: 4, borderWidth: 1.5, borderDash: [5, 4] },
       { label: TAB_LABEL.greenwave, data: pts("greenwave"), backgroundColor: tok(SERIES.greenwave), borderColor: tok(SERIES.greenwave), pointRadius: 10, pointHoverRadius: 11, pointStyle: "star", borderWidth: 2 },
       { label: TAB_LABEL.none, data: pts("none"), backgroundColor: tok(SERIES.none), borderColor: tok(SERIES.none), pointRadius: 6 },
-      { label: TAB_LABEL.manual, data: pts("manual"), backgroundColor: tok(SERIES.manual), borderColor: tok(SERIES.manual), pointRadius: 6 },
+      { label: TAB_LABEL.manual, data: pts("manual"), backgroundColor: tok(SERIES.manual), borderColor: tok(SERIES.manual), pointRadius: 7, pointStyle: "rectRot" },
     ];
     if (paretoChart) paretoChart.destroy();
     paretoChart = new Chart($("paretoChart"), {
@@ -473,7 +488,6 @@
           y: axis("delay added to others (veh·h), lower is better"),
         },
         plugins: {
-          legend: { labels: { usePointStyle: true } },
           tooltip: { callbacks: { label: (c) => `${c.dataset.label}${c.raw.r ? " " + c.raw.r + " m" : ""}: ${c.parsed.x.toFixed(1)} s, ${c.parsed.y >= 0 ? "+" : ""}${c.parsed.y.toFixed(2)} veh·h` } },
         },
       },
@@ -485,11 +499,17 @@
           ctx.save();
           ctx.fillStyle = tok("--color-muted");
           ctx.font = `400 11px ${FONT()}`;
-          meta.data.forEach((p, i) => ctx.fillText(`${geo[i].r} m`, p.x + 7, p.y - 7));
+          // Keep a radius label clear of the GreenWave star when the two points nearly meet.
+          const star = chart.getDatasetMeta(1).data[0];
+          meta.data.forEach((p, i) => {
+            const near = star && Math.hypot(p.x - star.x, p.y - star.y) < 22;
+            ctx.fillText(`${geo[i].r} m`, p.x + (near ? -34 : 7), p.y + (near ? 16 : -7));
+          });
           ctx.restore();
         },
       }],
     });
+    renderKey("paretoKey", ["fixed", "greenwave", "none", "manual"]);
     renderFindings();
   }
 
@@ -516,8 +536,9 @@
       const residual = a.expected.startsWith("accept");
       const flood = name.startsWith("A11");
       const cls = residual ? "warn" : flood ? "ok" : a.accepted === 0 ? "ok" : "bad";
-      return `<tr><td>${name}</td><td class="wrap">${a.description}</td><td class="num ${cls}">${a.accepted}/${a.attempts}</td><td class="wrap">${reasons}</td><td class="wrap">${a.expected}</td></tr>`;
+      return `<tr><td>${name}</td><td class="wrap" data-label="What the attacker does">${a.description}</td><td class="num ${cls}" data-label="Accepted">${a.accepted}/${a.attempts}</td><td class="wrap" data-label="Rejected because">${reasons}</td><td class="wrap" data-label="Expected">${a.expected}</td></tr>`;
     });
+    $("secTable").classList.add("stack");
     $("secTable").innerHTML = `<thead><tr><th>Attack</th><th>What the attacker does</th><th class="num">Accepted</th><th>Rejected because</th><th>Expected</th></tr></thead><tbody>${rows.join("")}</tbody>`;
   }
 

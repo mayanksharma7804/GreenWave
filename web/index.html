@@ -31,8 +31,15 @@
 
   <main id="top">
     <section class="intro container" aria-labelledby="intro-h">
-      <div class="intro__lead">
+      <div class="intro__main">
         <h1 id="intro-h">Secure, queue-aware green corridors for ambulances</h1>
+        <div class="gap">
+          <h2>The gap</h2>
+          <p>In most Indian cities a “green corridor” still means traffic police holding every signal by hand. It needs advance notice and dozens of officers, so it is arranged for organ transport, not for the 108 ambulance stuck at a red light right now. The few automated systems switch a signal when the ambulance is within a fixed radius, and optical pre-emption elsewhere has been triggered with cheap home-made emitters. So an automated corridor has to answer two questions: <b>when</b> to switch, and <b>whether to trust</b> the vehicle asking.</p>
+        </div>
+
+      </div>
+      <div class="intro__side">
         <dl class="route ticks" aria-label="The simulated corridor">
           <div class="route__wide"><dt>Corridor</dt><dd>GT Road, Ghaziabad</dd></div>
           <div class="route__wide"><dt>From</dt><dd>Lal Kuan</dd></div>
@@ -40,18 +47,12 @@
           <div><dt>Length</dt><dd class="num">4.2<span class="u">&#8239;km</span></dd></div>
           <div><dt>Signals</dt><dd class="num">5</dd></div>
         </dl>
+        <ol class="steps">
+          <li><b>Signed request</b><span>The ambulance unit signs position, speed, junction and a one-time nonce with its Ed25519 key, once a second.</span></li>
+          <li><b>Verify</b><span>The junction checks key, revocation, replay, open 108 dispatch, route, range, heading and physically possible motion. Every decision goes into a hash-chained log.</span></li>
+          <li><b>Switch on time</b><span>The green is requested when the ambulance’s ETA drops below the time needed to change the signal <i>and</i> clear the queue in front of it, or the current green is extended if it would end too early.</span></li>
+        </ol>
       </div>
-
-      <div class="gap">
-        <h2>The gap</h2>
-        <p>In most Indian cities a “green corridor” still means traffic police holding every signal by hand. It needs advance notice and dozens of officers, so it is arranged for organ transport, not for the 108 ambulance stuck at a red light right now. The few automated systems switch a signal when the ambulance is within a fixed radius, and optical pre-emption elsewhere has been triggered with cheap home-made emitters. So an automated corridor has to answer two questions: <b>when</b> to switch, and <b>whether to trust</b> the vehicle asking.</p>
-      </div>
-
-      <ol class="steps">
-        <li><b>Signed request</b><span>The ambulance unit signs position, speed, junction and a one-time nonce with its Ed25519 key, once a second.</span></li>
-        <li><b>Verify</b><span>The junction checks key, revocation, replay, open 108 dispatch, route, range, heading and physically possible motion. Every decision goes into a hash-chained log.</span></li>
-        <li><b>Switch on time</b><span>The green is requested when the ambulance’s ETA drops below the time needed to change the signal <i>and</i> clear the queue in front of it, or the current green is extended if it would end too early.</span></li>
-      </ol>
     </section>
 
     <section class="console" id="console" aria-labelledby="console-h">
@@ -110,6 +111,7 @@
           <figcaption>
             <h3>Time-distance diagram</h3>
             <p>Flat segments: the ambulance waiting. Dashed lines: signals.</p>
+            <ul class="series-key" id="tdKey" aria-label="Strategies"></ul>
           </figcaption>
           <div class="chart-box chart-box--tall"><canvas id="tdChart" role="img" aria-label="Time-distance diagram: distance along the route against time since dispatch, one line per strategy"></canvas></div>
         </figure>
@@ -129,19 +131,18 @@
 
       <div class="bench">
         <figure class="bench__chart ticks">
-          <figcaption><h3>Ambulance delay at signals vs. delay added to everyone else</h3></figcaption>
+          <figcaption><h3>Ambulance delay at signals vs. delay added to everyone else</h3><ul class="series-key" id="paretoKey" aria-label="Strategies"></ul></figcaption>
           <div class="chart-box"><canvas id="paretoChart" role="img" aria-label="Scatter chart: ambulance delay at signals against delay added to other traffic, per strategy"></canvas></div>
           <p class="caption">Each point is a mean over paired runs. Fixed-radius geofences are shown at 150 to 800&#160;m; deployed systems use about 250&#160;m.</p>
         </figure>
-        <div class="bench__table">
-          <h3>Results table</h3>
-          <div class="table-wrap" tabindex="0" role="region" aria-label="Benchmark results"><table id="benchTable"></table></div>
+        <div class="findings">
+          <h3>What the numbers say</h3>
+          <ol id="findings"></ol>
         </div>
       </div>
-
-      <div class="findings">
-        <h3>What the numbers say</h3>
-        <ol id="findings"></ol>
+      <div class="bench__table">
+        <h3>Results table</h3>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Benchmark results"><table id="benchTable"></table></div>
       </div>
     </section>
 
