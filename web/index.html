@@ -5,121 +5,168 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>GreenWave · Secure green corridors for ambulances</title>
   <meta name="description" content="Queue-aware, cryptographically authenticated signal pre-emption for ambulances, simulated on a real Ghaziabad corridor." />
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230b1220'/><circle cx='16' cy='9' r='4' fill='%23334155'/><circle cx='16' cy='16' r='4' fill='%23334155'/><circle cx='16' cy='23' r='4' fill='%2322c55e'/></svg>" />
+  <meta name="theme-color" content="#0b1016" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230b1016'/><circle cx='16' cy='9' r='3.5' fill='%23323d4a'/><circle cx='16' cy='16' r='3.5' fill='%23323d4a'/><circle cx='16' cy='23' r='3.5' fill='%23c6f36b'/></svg>" />
+  <link rel="preload" href="vendor/fonts/geologica-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="vendor/leaflet.css" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <header class="top">
-    <div class="brand">
-      <span class="logo" aria-hidden="true"><i></i><i></i><i></i></span>
-      <div>
-        <h1>GreenWave</h1>
-        <p>Secure, queue-aware green corridors for ambulances</p>
-      </div>
-    </div>
-    <div class="meta">
-      <span class="pill">Simulation on real OpenStreetMap data</span>
-      <span class="route-name">GT Road, Ghaziabad · Lal Kuan → District MMG Hospital · 4.2 km · 5 signals</span>
+  <a class="skip" href="#console">Skip to the corridor replay</a>
+
+  <header class="bar">
+    <div class="container bar__in">
+      <a class="mark" href="#top" aria-label="GreenWave, back to the top">
+        <svg class="mark__lamp" viewBox="0 0 12 30" aria-hidden="true"><rect x="0.5" y="0.5" width="11" height="29" rx="5.5" /><circle cx="6" cy="7" r="3" /><circle cx="6" cy="15" r="3" /><circle class="on" cx="6" cy="23" r="3" /></svg>
+        <span>GreenWave</span>
+      </a>
+      <nav class="bar__nav" aria-label="Sections">
+        <a href="#console">Replay</a>
+        <a href="#benchmark">Benchmark</a>
+        <a href="#security">Security</a>
+      </nav>
+      <p class="bar__status">Simulation on real OpenStreetMap data</p>
     </div>
   </header>
 
-  <section class="problem">
-    <div class="problem-text">
-      <h2>The gap</h2>
-      <p>In most Indian cities a "green corridor" still means traffic police holding every signal by hand. It needs advance notice and dozens of officers, so it is arranged for organ transport, not for the 108 ambulance stuck at a red light right now. The few automated systems switch a signal when the ambulance is within a fixed radius, and optical pre-emption elsewhere has been triggered with cheap home-made emitters. So an automated corridor has to answer two questions: <b>when</b> to switch, and <b>whether to trust</b> the vehicle asking.</p>
-    </div>
-    <ol class="steps">
-      <li><b>Signed request</b><span>The ambulance unit signs position, speed, junction and a one-time nonce with its Ed25519 key, once a second.</span></li>
-      <li><b>Verify</b><span>The junction checks key, revocation, replay, open 108 dispatch, route, range, heading and physically possible motion. Every decision goes into a hash-chained log.</span></li>
-      <li><b>Switch on time</b><span>The green is requested when the ambulance's ETA drops below the time needed to change the signal <i>and</i> clear the queue in front of it, or the current green is extended if it would end too early.</span></li>
-    </ol>
-  </section>
-
-  <section class="console">
-    <div class="toolbar">
-      <div class="tabs" id="tabs" role="tablist"></div>
-      <div class="player">
-        <button id="play" class="btn" aria-label="Play">▶</button>
-        <input id="scrub" type="range" min="0" max="100" value="0" aria-label="Time" />
-        <span id="clock" class="clock">t = 0 s</span>
-        <select id="speed" aria-label="Playback speed">
-          <option value="5">5×</option>
-          <option value="10" selected>10×</option>
-          <option value="20">20×</option>
-          <option value="40">40×</option>
-        </select>
+  <main id="top">
+    <section class="intro container" aria-labelledby="intro-h">
+      <div class="intro__lead">
+        <h1 id="intro-h">Secure, queue-aware green corridors for ambulances</h1>
+        <dl class="route ticks" aria-label="The simulated corridor">
+          <div class="route__wide"><dt>Corridor</dt><dd>GT Road, Ghaziabad</dd></div>
+          <div class="route__wide"><dt>From</dt><dd>Lal Kuan</dd></div>
+          <div class="route__wide"><dt>To</dt><dd>District MMG Hospital</dd></div>
+          <div><dt>Length</dt><dd class="num">4.2<span class="u">&#8239;km</span></dd></div>
+          <div><dt>Signals</dt><dd class="num">5</dd></div>
+        </dl>
       </div>
-    </div>
 
-    <div class="grid">
-      <div class="panel map-panel">
-        <div id="map"></div>
-        <div class="legend">
-          <span><i class="dot g"></i>GT Road green</span>
-          <span><i class="dot r"></i>GT Road red</span>
-          <span><i class="ring"></i>held for ambulance</span>
+      <div class="gap">
+        <h2>The gap</h2>
+        <p>In most Indian cities a “green corridor” still means traffic police holding every signal by hand. It needs advance notice and dozens of officers, so it is arranged for organ transport, not for the 108 ambulance stuck at a red light right now. The few automated systems switch a signal when the ambulance is within a fixed radius, and optical pre-emption elsewhere has been triggered with cheap home-made emitters. So an automated corridor has to answer two questions: <b>when</b> to switch, and <b>whether to trust</b> the vehicle asking.</p>
+      </div>
+
+      <ol class="steps">
+        <li><b>Signed request</b><span>The ambulance unit signs position, speed, junction and a one-time nonce with its Ed25519 key, once a second.</span></li>
+        <li><b>Verify</b><span>The junction checks key, revocation, replay, open 108 dispatch, route, range, heading and physically possible motion. Every decision goes into a hash-chained log.</span></li>
+        <li><b>Switch on time</b><span>The green is requested when the ambulance’s ETA drops below the time needed to change the signal <i>and</i> clear the queue in front of it, or the current green is extended if it would end too early.</span></li>
+      </ol>
+    </section>
+
+    <section class="console" id="console" aria-labelledby="console-h">
+      <div class="container">
+        <div class="console__head">
+          <h2 id="console-h">Corridor replay</h2>
+          <div class="toolbar">
+            <div class="tabs" id="tabs" role="tablist" aria-label="Scenario"></div>
+            <div class="player">
+              <button id="play" class="play" type="button" aria-label="Play">
+                <svg class="i-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.8v10.4L13 8z" /></svg>
+                <svg class="i-pause" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3h3v10H4zM9 3h3v10H9z" /></svg>
+              </button>
+              <input id="scrub" type="range" min="0" max="100" value="0" aria-label="Time" />
+              <span id="clock" class="clock num" aria-live="off">t = 0 s</span>
+              <label class="speed"><span class="visually-hidden">Playback speed</span>
+                <select id="speed" aria-label="Playback speed">
+                  <option value="5">5×</option>
+                  <option value="10" selected>10×</option>
+                  <option value="20">20×</option>
+                  <option value="40">40×</option>
+                </select>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="console__grid" id="console-panel">
+          <div class="map-frame ticks">
+            <div id="map" role="region" aria-label="Map of the GT Road corridor with live signal states"></div>
+            <ul class="legend" aria-label="Map key">
+              <li><span class="key key--go" aria-hidden="true"></span>GT Road green</li>
+              <li><span class="key key--stop" aria-hidden="true"></span>GT Road red</li>
+              <li><span class="key key--held" aria-hidden="true"></span>held for ambulance</li>
+              <li><span class="key key--trail" aria-hidden="true"></span>route travelled</li>
+            </ul>
+          </div>
+
+          <div class="side">
+            <div class="kpis" id="kpis"></div>
+
+            <div class="block">
+              <h3>Junctions</h3>
+              <p class="block__note">GT Road signal / side street signal / queue (PCU)</p>
+              <div id="junctions" class="junctions"></div>
+            </div>
+
+            <div class="block block--log">
+              <h3>Event log</h3>
+              <ul id="log" class="log" aria-live="polite"><li class="release">Loading the corridor…</li></ul>
+            </div>
+          </div>
+        </div>
+
+        <figure class="td ticks">
+          <figcaption>
+            <h3>Time-distance diagram</h3>
+            <p>Flat segments: the ambulance waiting. Dashed lines: signals.</p>
+          </figcaption>
+          <div class="chart-box chart-box--tall"><canvas id="tdChart" role="img" aria-label="Time-distance diagram: distance along the route against time since dispatch, one line per strategy"></canvas></div>
+        </figure>
+      </div>
+    </section>
+
+    <section class="results container" id="benchmark" aria-labelledby="bench-h">
+      <div class="results__head">
+        <h2 id="bench-h">Benchmark</h2>
+        <div class="seg" id="demandSeg" role="group" aria-label="Traffic demand">
+          <button type="button" data-d="offpeak" aria-pressed="false">Off-peak</button>
+          <button type="button" data-d="peak" aria-pressed="false">Peak</button>
+          <button type="button" data-d="heavy" class="on" aria-pressed="true">Heavy</button>
+        </div>
+      </div>
+      <p class="note" id="benchNote"></p>
+
+      <div class="bench">
+        <figure class="bench__chart ticks">
+          <figcaption><h3>Ambulance delay at signals vs. delay added to everyone else</h3></figcaption>
+          <div class="chart-box"><canvas id="paretoChart" role="img" aria-label="Scatter chart: ambulance delay at signals against delay added to other traffic, per strategy"></canvas></div>
+          <p class="caption">Each point is a mean over paired runs. Fixed-radius geofences are shown at 150 to 800&#160;m; deployed systems use about 250&#160;m.</p>
+        </figure>
+        <div class="bench__table">
+          <h3>Results table</h3>
+          <div class="table-wrap" tabindex="0" role="region" aria-label="Benchmark results"><table id="benchTable"></table></div>
         </div>
       </div>
 
-      <div class="side">
-        <div class="kpis" id="kpis"></div>
-        <div class="panel">
-          <h3>Junctions <small>GT Road signal / side street signal / queue (PCU)</small></h3>
-          <div id="junctions" class="junctions"></div>
-        </div>
-        <div class="panel log-panel">
-          <h3>Event log</h3>
-          <ul id="log" class="log"></ul>
-        </div>
+      <div class="findings">
+        <h3>What the numbers say</h3>
+        <ol id="findings"></ol>
+      </div>
+    </section>
+
+    <section class="results results--security container" id="security" aria-labelledby="sec-h">
+      <div class="results__head"><h2 id="sec-h">Security evaluation</h2></div>
+      <p class="note" id="secNote"></p>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Attack results"><table id="secTable" class="sec-table"></table></div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="container foot__in">
+      <a class="mark mark--foot" href="#top" aria-label="GreenWave, back to the top">
+        <svg class="mark__lamp" viewBox="0 0 12 30" aria-hidden="true"><rect x="0.5" y="0.5" width="11" height="29" rx="5.5" /><circle cx="6" cy="7" r="3" /><circle cx="6" cy="15" r="3" /><circle class="on" cx="6" cy="23" r="3" /></svg>
+        <span>GreenWave</span>
+      </a>
+      <div class="foot__text">
+        <p>Road geometry and signal locations © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors (ODbL). Route by OSRM. <span id="tileCredit">Map tiles © <a href="https://carto.com/attributions">CARTO</a>.</span></p>
+        <p>This is a simulation for research and portfolio purposes, not a deployed system. Traffic volumes, saturation flows and driver behaviour are modelling assumptions documented in <a href="https://github.com/mayanksharma7804/GreenWave">the repository</a>.</p>
+        <p>v2 by Mayank Sharma. Built on the 2025 Smart Traffic hackathon prototype by Shreya, Aastik, Harshit and Mayank.</p>
       </div>
     </div>
-
-    <div class="panel">
-      <h3>Time–distance diagram <small>flat segments = ambulance waiting · dashed lines = signals</small></h3>
-      <div class="chart-box tall"><canvas id="tdChart"></canvas></div>
-    </div>
-  </section>
-
-  <section class="results">
-    <div class="section-head">
-      <h2>Benchmark</h2>
-      <div class="seg" id="demandSeg">
-        <button data-d="offpeak">Off-peak</button>
-        <button data-d="peak">Peak</button>
-        <button data-d="heavy" class="on">Heavy</button>
-      </div>
-    </div>
-    <p class="note" id="benchNote"></p>
-    <div class="grid2">
-      <div class="panel">
-        <h3>Ambulance delay at signals vs. delay added to everyone else</h3>
-        <div class="chart-box"><canvas id="paretoChart"></canvas></div>
-        <p class="caption">Each point is a mean over paired runs. Fixed-radius geofences are shown at 150–800 m; deployed systems use about 250 m.</p>
-      </div>
-      <div class="panel">
-        <h3>Results table</h3>
-        <div class="table-wrap"><table id="benchTable"></table></div>
-      </div>
-    </div>
-    <div class="panel findings">
-      <h3>What the numbers say</h3>
-      <ul id="findings"></ul>
-    </div>
-  </section>
-
-  <section class="results">
-    <div class="section-head"><h2>Security evaluation</h2></div>
-    <p class="note" id="secNote"></p>
-    <div class="panel"><div class="table-wrap"><table id="secTable"></table></div></div>
-  </section>
-
-  <footer>
-    <p>Road geometry and signal locations © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors (ODbL). Route by OSRM. Map tiles © <a href="https://carto.com/attributions">CARTO</a>.</p>
-    <p>This is a simulation for research and portfolio purposes, not a deployed system. Traffic volumes, saturation flows and driver behaviour are modelling assumptions documented in the repository.</p>
-    <p>v2 by Mayank Sharma. Built on the 2025 Smart Traffic hackathon prototype by Shreya, Aastik, Harshit and Mayank.</p>
   </footer>
 
+  <script src="config.js"></script>
   <script src="vendor/leaflet.js"></script>
   <script src="vendor/chart.umd.min.js"></script>
   <script src="app.js"></script>

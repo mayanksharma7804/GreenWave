@@ -42,21 +42,21 @@ async def main() -> None:
         await set_time(page, 235)
         await (await page.query_selector(".console")).screenshot(path=str(OUT / "dashboard.png"))
         await page.screenshot(path=str(OUT / "hero.png"))
-        panels = await page.query_selector_all(".console > .panel")
-        await panels[-1].screenshot(path=str(OUT / "time-distance.png"))
-        await (await page.query_selector(".results .grid2")).screenshot(path=str(OUT / "benchmark.png"))
+        td = await page.query_selector(".console .td")
+        await td.screenshot(path=str(OUT / "time-distance.png"))
+        await (await page.query_selector(".results .bench")).screenshot(path=str(OUT / "benchmark.png"))
         sections = await page.query_selector_all("section.results")
         await sections[1].screenshot(path=str(OUT / "security.png"))
 
         await page.click(".tab[data-key=attack]")
         await set_time(page, 120)
-        await (await page.query_selector(".console .grid")).screenshot(path=str(OUT / "attack.png"))
+        await (await page.query_selector(".console__grid")).screenshot(path=str(OUT / "attack.png"))
 
         # demo GIF: the GreenWave run, map + live junction panel
         if shutil.which("ffmpeg"):
             await page.click(".tab[data-key=greenwave]")
             frames = Path(tempfile.mkdtemp())
-            grid = await page.query_selector(".console .grid")
+            grid = await page.query_selector(".console__grid")
             await set_time(page, 340)  # let the event log reach full height first
             await grid.scroll_into_view_if_needed()
             box = await grid.bounding_box()
