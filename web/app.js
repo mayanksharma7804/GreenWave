@@ -343,9 +343,15 @@
   }
 
   // Series keys are HTML, so dashed and dotted lines are keyed exactly as drawn (swatches in style.css).
-  function renderKey(id, keys) {
+  // Scatter keys show the marker each point is drawn with.
+  const MARKS = {
+    star: '<svg class="mark-key mark-key--greenwave" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1v10M1.7 3.5l8.6 5M1.7 8.5l8.6-5" /></svg>',
+    dot: (k) => `<svg class="mark-key mark-key--${k}" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4" /></svg>`,
+    diamond: (k) => `<svg class="mark-key mark-key--${k}" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.5L10.5 6 6 10.5 1.5 6z" /></svg>`,
+  };
+  function renderKey(id, keys, marks = {}) {
     const el = $(id);
-    if (el) el.innerHTML = keys.map((k) => `<li><span class="sw sw--${k}" aria-hidden="true"></span>${k === "fixed" ? "Fixed-radius geofence" : TAB_LABEL[k]}</li>`).join("");
+    if (el) el.innerHTML = keys.map((k) => `<li>${marks[k] || `<span class="sw sw--${k}" aria-hidden="true"></span>`}${k === "fixed" ? "Fixed-radius geofence" : TAB_LABEL[k]}</li>`).join("");
   }
 
   const axis = (text, extra = {}) => ({
@@ -502,14 +508,15 @@
           // Keep a radius label clear of the GreenWave star when the two points nearly meet.
           const star = chart.getDatasetMeta(1).data[0];
           meta.data.forEach((p, i) => {
-            const near = star && Math.hypot(p.x - star.x, p.y - star.y) < 22;
-            ctx.fillText(`${geo[i].r} m`, p.x + (near ? -34 : 7), p.y + (near ? 16 : -7));
+            const near = star && Math.hypot(p.x - star.x, p.y - star.y) < 48;
+            ctx.textAlign = near ? "right" : "left";
+            ctx.fillText(`${geo[i].r} m`, p.x + (near ? -8 : 7), p.y + (near ? 4 : -7));
           });
           ctx.restore();
         },
       }],
     });
-    renderKey("paretoKey", ["fixed", "greenwave", "none", "manual"]);
+    renderKey("paretoKey", ["fixed", "greenwave", "none", "manual"], { greenwave: MARKS.star, none: MARKS.dot("none"), manual: MARKS.diamond("manual") });
     renderFindings();
   }
 

@@ -12,7 +12,7 @@
 
 [**Live dashboard ↗**](https://mayanksharma7804.github.io/GreenWave/) · [Results](results/RESULTS.md) · [Design & threat model](docs/DESIGN.md)
 
-<img src="docs/img/demo.gif" alt="GreenWave dashboard replaying an ambulance trip on GT Road: junctions turn green ahead of the ambulance, held junctions are ringed in blue, and the event log shows each decision" width="100%">
+<img src="docs/img/demo.gif" alt="GreenWave dashboard replaying an ambulance trip on GT Road: junctions turn green ahead of the ambulance, held junctions are ringed in white, the route behind the ambulance turns lime, and the event log shows each decision" width="100%">
 
 <sub>An ambulance runs Lal Kuan → District MMG Hospital in heavy traffic. Junctions switch (or hold) green just early enough to clear the queue ahead, then hand the side street its green back.</sub>
 
@@ -60,15 +60,13 @@ Automating it raises two questions, and today's systems each answer only one of 
 <td width="50%"><img src="docs/img/attack.png" alt="The same run with an attacker sending forged and replayed requests, all rejected"><br><sub><b>Under attack:</b> forged and replayed requests are rejected in the same run. The ambulance's trip is unchanged.</sub></td>
 </tr>
 <tr>
-<td><img src="docs/img/time-distance.png" alt="Time-distance diagram comparing the four strategies"><br><sub><b>Time–distance diagram:</b> flat segments are the ambulance waiting at a signal. Today's run (red) stalls at J2 and J4.</sub></td>
-<td><img src="docs/img/benchmark.png" alt="Benchmark: ambulance delay vs delay added to others, and the results table"><br><sub><b>Benchmark:</b> GreenWave against fixed-radius geofences of 150–800 m, today, and a police-run corridor.</sub></td>
+<td><img src="docs/img/time-distance.png" alt="Time-distance diagram comparing the four strategies"><br><sub><b>Time–distance diagram:</b> flat segments are the ambulance waiting at a signal. Today's run (the pale line) stalls at J2 and J4.</sub></td>
+<td><img src="docs/img/benchmark.png" alt="Benchmark: ambulance delay vs delay added to others, beside what the numbers say"><br><sub><b>Benchmark:</b> GreenWave against fixed-radius geofences of 150–800 m, today, and a police-run corridor.</sub></td>
 </tr>
 <tr>
 <td colspan="2"><img src="docs/img/security.png" alt="Security evaluation table: eleven attacks and the residual-risk case"><br><sub><b>Security evaluation:</b> what each attack tried and why it was rejected.</sub></td>
 </tr>
 </table>
-
-<sub>Screenshots were captured offline, so the street-map tiles are missing. The live dashboard shows them.</sub>
 
 ## Results
 
@@ -110,6 +108,8 @@ python -m http.server -d web 8000                               # dashboard at h
 ```
 
 The dashboard is a static site in `web/`. GitHub Pages serves it from this repo (the root `index.html` redirects to `web/`), and `firebase deploy` also works. To regenerate the README screenshots, run `python scripts/capture_screenshots.py` while the dashboard is being served (needs Playwright and ffmpeg).
+
+Map tiles: CARTO's dark basemap needs a free API key since September 2026 ([get one](https://carto.com/basemaps/apikey)). It is set in `web/config.js` as `cartoKey`; left empty, the map falls back to OpenStreetMap tiles.
 
 ## Repository layout
 
